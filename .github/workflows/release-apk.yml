@@ -28,7 +28,8 @@ jobs:
           java-version: '17'
 
       - name: : Accept Android SDK Licenses
-        run: |
+        run: |SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)
+          yes | "$SDKMANAGER" --licenses
          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)
           yes | "$SDKMANAGER" --licenses 
         
