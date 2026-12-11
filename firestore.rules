@@ -1,0 +1,311 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Authentication & Authorization Helpers
+    // ===============================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'h30903167@gmail.com')
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidInviteCodeDoc(data, codeId) {
+      return data.keys().hasOnly([
+        'inviteCode', 'ownerUid', 'ownerAgentId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'inviteCode', 'ownerUid', 'ownerAgentId', 'createdAt', 'updatedAt'
+      ]) &&
+      data.inviteCode == codeId &&
+      codeId.size() >= 4 && codeId.size() <= 24 &&
+      data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+      data.ownerAgentId is string && data.ownerAgentId.size() >= 4 && data.ownerAgentId.size() <= 24 &&
+      data.createdAt is timestamp && data.createdAt <= request.time &&
+      data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'phone', 'agentId', 'registeredUpiId',
+        'inviteCodeSelf', 'inviterCode', 'inviterUid', 'inviterAgentId',
+        'rewardRate', 'itokenBalance', 'todayProfit', 'totalProfit',
+        'teamCount', 'totalCommission', 'todayDirectBuy', 'autoSelling',
+        'minOrderSize', 'maxOrderSize', 'role', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'uid', 'email', 'displayName', 'phone', 'agentId', 'registeredUpiId',
+        'inviteCodeSelf', 'inviterCode', 'inviterUid', 'inviterAgentId',
+        'rewardRate', 'itokenBalance', 'todayProfit', 'totalProfit',
+        'teamCount', 'totalCommission', 'todayDirectBuy', 'autoSelling',
+        'minOrderSize', 'maxOrderSize', 'role', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid == userId &&
+      data.email is string && data.email.size() <= 160 &&
+      data.displayName is string && data.displayName.size() <= 80 &&
+      data.phone is string && data.phone.matches('^[0-9]{10}$') &&
+      data.agentId is string && data.agentId.size() >= 4 && data.agentId.size() <= 24 &&
+      data.registeredUpiId is string && data.registeredUpiId.size() >= 5 && data.registeredUpiId.size() <= 80 &&
+      data.registeredUpiId.matches('^[^@\\s]+@[^@\\s]+$') &&
+      data.inviteCodeSelf is string && data.inviteCodeSelf.size() >= 4 && data.inviteCodeSelf.size() <= 24 &&
+      data.inviterCode is string && data.inviterCode.size() <= 24 &&
+      data.inviterUid is string && data.inviterUid.size() <= 128 &&
+      data.inviterAgentId is string && data.inviterAgentId.size() <= 24 &&
+      data.rewardRate is number && data.rewardRate >= 3.5 && data.rewardRate <= 10.0 &&
+      data.itokenBalance is number && data.itokenBalance >= 0 && data.itokenBalance <= 100000000 &&
+      data.todayProfit is number && data.todayProfit >= 0 && data.todayProfit <= 100000000 &&
+      data.totalProfit is number && data.totalProfit >= 0 && data.totalProfit <= 100000000 &&
+      data.teamCount is int && data.teamCount >= 0 && data.teamCount <= 1000000 &&
+      data.totalCommission is number && data.totalCommission >= 0 && data.totalCommission <= 100000000 &&
+      data.todayDirectBuy is number && data.todayDirectBuy >= 0 && data.todayDirectBuy <= 100000000 &&
+      data.autoSelling is bool &&
+      data.minOrderSize is int && data.minOrderSize >= 100 && data.minOrderSize <= 1000000 &&
+      data.maxOrderSize is int && data.maxOrderSize >= data.minOrderSize && data.maxOrderSize <= 10000000 &&
+      data.role in ['agent', 'admin'] &&
+      data.createdAt is timestamp && data.createdAt <= request.time &&
+      data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReferral(data, referralId) {
+      return data.keys().hasOnly([
+        'invitedUid', 'invitedAgentId', 'invitedPhoneMasked', 'invitedDisplayName',
+        'inviterUid', 'inviterAgentId', 'inviterCode',
+        'bonusAmount', 'bonusStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'invitedUid', 'invitedAgentId', 'invitedPhoneMasked', 'invitedDisplayName',
+        'inviterUid', 'inviterAgentId', 'inviterCode',
+        'bonusAmount', 'bonusStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.invitedUid == referralId &&
+      data.invitedAgentId is string && data.invitedAgentId.size() >= 4 && data.invitedAgentId.size() <= 24 &&
+      data.invitedPhoneMasked is string && data.invitedPhoneMasked.size() >= 4 && data.invitedPhoneMasked.size() <= 24 &&
+      data.invitedDisplayName is string && data.invitedDisplayName.size() <= 80 &&
+      data.inviterUid is string && data.inviterUid.size() >= 1 && data.inviterUid.size() <= 128 &&
+      data.inviterUid != data.invitedUid &&
+      data.inviterAgentId is string && data.inviterAgentId.size() >= 4 && data.inviterAgentId.size() <= 24 &&
+      data.inviterCode is string && data.inviterCode.size() >= 4 && data.inviterCode.size() <= 24 &&
+      data.bonusAmount is number && data.bonusAmount >= 0 && data.bonusAmount <= 1000 &&
+      data.bonusStatus in ['Pending', 'Credited', 'Rejected'] &&
+      data.createdAt is timestamp && data.createdAt <= request.time &&
+      data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasOnly([
+        'userId', 'userAgentId', 'userPhoneMasked', 'userUpiId',
+        'orderNo', 'orderType', 'walletName', 'priceInr', 'rewardAmount',
+        'itokenAmount', 'status', 'inviterUid', 'inviterCode',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'userId', 'userAgentId', 'userPhoneMasked', 'userUpiId',
+        'orderNo', 'orderType', 'walletName', 'priceInr', 'rewardAmount',
+        'itokenAmount', 'status', 'inviterUid', 'inviterCode',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+      data.userAgentId is string && data.userAgentId.size() >= 4 && data.userAgentId.size() <= 24 &&
+      data.userPhoneMasked is string && data.userPhoneMasked.size() <= 24 &&
+      data.userUpiId is string && data.userUpiId.size() <= 80 &&
+      data.orderNo is string && data.orderNo.size() >= 4 && data.orderNo.size() <= 40 &&
+      data.orderType in ['BUY_INR', 'BUY_USDT', 'BUY_CANCEL', 'SELL_UPI', 'MILESTONE_BONUS'] &&
+      data.walletName is string && data.walletName.size() >= 1 && data.walletName.size() <= 100 &&
+      data.priceInr is number && data.priceInr >= 0 && data.priceInr <= 10000000 &&
+      data.rewardAmount is number && data.rewardAmount >= 0 && data.rewardAmount <= 1000000 &&
+      data.itokenAmount is number && data.itokenAmount >= 0 && data.itokenAmount <= 10000000 &&
+      data.status in ['Completed', 'Cancelled', 'Pending (12h)', 'Settled', 'Milestone Bonus'] &&
+      data.inviterUid is string && data.inviterUid.size() <= 128 &&
+      data.inviterCode is string && data.inviterCode.size() <= 24 &&
+      data.createdAt is timestamp && data.createdAt <= request.time &&
+      data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasOnly([
+        'buyRewardRate', 'inviteBonusAmount', 'milestoneBonusAmount',
+        'telegramChannelUrl', 'telegramHelpUrl', 'announcementText',
+        'apkDownloadUrl', 'latestVersionLabel', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'buyRewardRate', 'inviteBonusAmount', 'milestoneBonusAmount',
+        'telegramChannelUrl', 'telegramHelpUrl', 'announcementText',
+        'apkDownloadUrl', 'latestVersionLabel', 'updatedAt'
+      ]) &&
+      data.buyRewardRate is number && data.buyRewardRate >= 0 && data.buyRewardRate <= 25.0 &&
+      data.inviteBonusAmount is number && data.inviteBonusAmount >= 0 && data.inviteBonusAmount <= 10000 &&
+      data.milestoneBonusAmount is number && data.milestoneBonusAmount >= 0 && data.milestoneBonusAmount <= 10000 &&
+      data.telegramChannelUrl is string && data.telegramChannelUrl.size() <= 200 &&
+      data.telegramHelpUrl is string && data.telegramHelpUrl.size() <= 200 &&
+      data.announcementText is string && data.announcementText.size() <= 300 &&
+      data.apkDownloadUrl is string && data.apkDownloadUrl.size() <= 300 &&
+      data.latestVersionLabel is string && data.latestVersionLabel.size() <= 40 &&
+      data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReceivingBank(data) {
+      return data.keys().hasOnly([
+        'accountHolderName', 'bankName', 'accountNumber', 'ifscCode', 'enabled', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'accountHolderName', 'bankName', 'accountNumber', 'ifscCode', 'enabled', 'updatedAt'
+      ]) &&
+      data.accountHolderName is string && data.accountHolderName.size() >= 2 && data.accountHolderName.size() <= 80 &&
+      data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 80 &&
+      data.accountNumber is string && data.accountNumber.size() >= 6 && data.accountNumber.size() <= 32 &&
+      data.ifscCode is string && data.ifscCode.size() >= 4 && data.ifscCode.size() <= 20 &&
+      data.enabled is bool &&
+      data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // ===============================================================
+    // Collections
+    // ===============================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().role == 'agent' &&
+        (incoming().inviterCode == '' ||
+          (exists(/databases/$(database)/documents/invite_codes/$(incoming().inviterCode)) &&
+           get(/databases/$(database)/documents/invite_codes/$(incoming().inviterCode)).data.ownerUid == incoming().inviterUid));
+      allow update: if (isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().inviteCodeSelf == existing().inviteCodeSelf &&
+        incoming().inviterCode == existing().inviterCode &&
+        incoming().inviterUid == existing().inviterUid &&
+        incoming().inviterAgentId == existing().inviterAgentId) ||
+        (isAdmin() &&
+         isValidUserProfile(incoming(), userId) &&
+         incoming().uid == existing().uid &&
+         incoming().createdAt == existing().createdAt);
+      allow delete: if isAdmin();
+    }
+
+    match /invite_codes/{inviteCode} {
+      // Direct lookup by exact invite code only (no list enumeration)
+      allow get: if isSignedIn() && isValidId(inviteCode);
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(inviteCode) &&
+        incoming().ownerUid == request.auth.uid &&
+        isValidInviteCodeDoc(incoming(), inviteCode);
+      allow update: if (isSignedIn() &&
+        existing().ownerUid == request.auth.uid &&
+        isValidInviteCodeDoc(incoming(), inviteCode) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt) ||
+        (isAdmin() &&
+         isValidInviteCodeDoc(incoming(), inviteCode) &&
+         incoming().createdAt == existing().createdAt);
+      allow delete: if isAdmin();
+    }
+
+    match /referrals/{referralId} {
+      allow get: if isSignedIn() && (
+        isOwner(referralId) ||
+        existing().inviterUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.inviterUid == request.auth.uid ||
+        resource.data.invitedUid == request.auth.uid
+      );
+      allow create: if isOwner(referralId) &&
+        isValidId(referralId) &&
+        isValidReferral(incoming(), referralId) &&
+        incoming().bonusStatus == 'Pending' &&
+        exists(/databases/$(database)/documents/invite_codes/$(incoming().inviterCode)) &&
+        get(/databases/$(database)/documents/invite_codes/$(incoming().inviterCode)).data.ownerUid == incoming().inviterUid;
+      allow update: if isAdmin() &&
+        isValidReferral(incoming(), referralId) &&
+        incoming().invitedUid == existing().invitedUid &&
+        incoming().inviterUid == existing().inviterUid &&
+        incoming().inviterCode == existing().inviterCode &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && (
+        existing().userId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid
+      );
+      allow create: if isSignedIn() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().userId == request.auth.uid;
+      allow update: if (isSignedIn() &&
+        existing().userId == request.auth.uid &&
+        isValidOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().orderNo == existing().orderNo &&
+        incoming().createdAt == existing().createdAt &&
+        existing().status == 'Pending (12h)' &&
+        incoming().status in ['Settled', 'Cancelled']) ||
+        (isAdmin() &&
+         isValidOrder(incoming()) &&
+         incoming().userId == existing().userId &&
+         incoming().orderNo == existing().orderNo &&
+         incoming().createdAt == existing().createdAt);
+      allow delete: if isAdmin();
+    }
+
+    match /app_config/{configId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(configId) && isValidAppConfig(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /receiving_banks/{bankId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidId(bankId) && isValidReceivingBank(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false;
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

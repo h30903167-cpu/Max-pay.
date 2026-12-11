@@ -1,0 +1,6 @@
+{
+  "name": "MaxPay",
+  "description": "MaxPay UPI Native Third-Party Payment & IToken Agent Platform",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

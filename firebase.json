@@ -1,0 +1,13 @@
+{
+  "firestore": {
+    "database": "ai-studio-android-maxpay-68da926f-5536-4ae1-870f-b7d5f4a42dd5",
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8085
+    },
+    "singleProjectMode": true
+  }
+}

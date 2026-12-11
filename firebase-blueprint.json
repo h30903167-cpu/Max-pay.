@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "AgentProfile": {
+      "title": "Agent Profile",
+      "description": "Authenticated MaxPay agent account, registered UPI ID, invite code, and wallet metrics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "description": "Google account email" },
+        "displayName": { "type": "string", "description": "Google display name" },
+        "phone": { "type": "string", "description": "10-digit agent phone number" },
+        "agentId": { "type": "string", "description": "Unique 9-digit MaxPay Agent ID" },
+        "registeredUpiId": { "type": "string", "description": "Primary registered UPI handle" },
+        "inviteCodeSelf": { "type": "string", "description": "Agent's personal invite code" },
+        "inviterCode": { "type": "string", "description": "Invite code used during registration" },
+        "inviterUid": { "type": "string", "description": "Resolved inviter Firebase UID" },
+        "inviterAgentId": { "type": "string", "description": "Resolved inviter Agent ID" },
+        "rewardRate": { "type": "number", "description": "Reward percentage rate" },
+        "itokenBalance": { "type": "number", "description": "Current IToken wallet balance" },
+        "todayProfit": { "type": "number", "description": "Today's profit in IToken" },
+        "totalProfit": { "type": "number", "description": "Lifetime profit in IToken" },
+        "teamCount": { "type": "integer", "description": "Direct invited agent count" },
+        "totalCommission": { "type": "number", "description": "Total team commission" },
+        "todayDirectBuy": { "type": "number", "description": "Today's direct Buy volume" },
+        "autoSelling": { "type": "boolean", "description": "12-hour automatic sell toggle" },
+        "minOrderSize": { "type": "integer", "description": "Minimum auto-sell order size" },
+        "maxOrderSize": { "type": "integer", "description": "Maximum auto-sell order size" },
+        "role": { "type": "string", "enum": ["agent", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "phone",
+        "agentId",
+        "registeredUpiId",
+        "inviteCodeSelf",
+        "inviterCode",
+        "inviterUid",
+        "inviterAgentId",
+        "rewardRate",
+        "itokenBalance",
+        "todayProfit",
+        "totalProfit",
+        "teamCount",
+        "totalCommission",
+        "todayDirectBuy",
+        "autoSelling",
+        "minOrderSize",
+        "maxOrderSize",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InviteCodeMapping": {
+      "title": "Invite Code Mapping",
+      "description": "Publicly resolvable invite code index (non-PII) mapping inviteCode -> ownerUid and ownerAgentId.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "ownerAgentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteCode", "ownerUid", "ownerAgentId", "createdAt", "updatedAt"]
+    },
+    "ReferralRecord": {
+      "title": "Referral Record",
+      "description": "Tracks who invited whom using an invite code without exposing full PII to non-admins.",
+      "type": "object",
+      "properties": {
+        "invitedUid": { "type": "string" },
+        "invitedAgentId": { "type": "string" },
+        "invitedPhoneMasked": { "type": "string" },
+        "invitedDisplayName": { "type": "string" },
+        "inviterUid": { "type": "string" },
+        "inviterAgentId": { "type": "string" },
+        "inviterCode": { "type": "string" },
+        "bonusAmount": { "type": "number" },
+        "bonusStatus": { "type": "string", "enum": ["Pending", "Credited", "Rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "invitedUid",
+        "invitedAgentId",
+        "invitedPhoneMasked",
+        "invitedDisplayName",
+        "inviterUid",
+        "inviterAgentId",
+        "inviterCode",
+        "bonusAmount",
+        "bonusStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudOrder": {
+      "title": "Cloud Order",
+      "description": "Buy and 12-hour Auto-Sell order record synced for user history and owner tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userAgentId": { "type": "string" },
+        "userPhoneMasked": { "type": "string" },
+        "userUpiId": { "type": "string" },
+        "orderNo": { "type": "string" },
+        "orderType": { "type": "string", "enum": ["BUY_INR", "BUY_USDT", "BUY_CANCEL", "SELL_UPI", "MILESTONE_BONUS"] },
+        "walletName": { "type": "string" },
+        "priceInr": { "type": "number" },
+        "rewardAmount": { "type": "number" },
+        "itokenAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Completed", "Cancelled", "Pending (12h)", "Settled", "Milestone Bonus"] },
+        "inviterUid": { "type": "string" },
+        "inviterCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "userAgentId",
+        "userPhoneMasked",
+        "userUpiId",
+        "orderNo",
+        "orderType",
+        "walletName",
+        "priceInr",
+        "rewardAmount",
+        "itokenAmount",
+        "status",
+        "inviterUid",
+        "inviterCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Admin role assignment document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin"] },
+        "email": { "type": "string" }
+      },
+      "required": ["role"]
+    },
+    "AppConfig": {
+      "title": "Live App Configuration",
+      "description": "Owner-controlled live settings (reward rate, invite bonus, telegram links, announcements, update link).",
+      "type": "object",
+      "properties": {
+        "buyRewardRate": { "type": "number" },
+        "inviteBonusAmount": { "type": "number" },
+        "milestoneBonusAmount": { "type": "number" },
+        "telegramChannelUrl": { "type": "string" },
+        "telegramHelpUrl": { "type": "string" },
+        "announcementText": { "type": "string" },
+        "apkDownloadUrl": { "type": "string" },
+        "latestVersionLabel": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "buyRewardRate",
+        "inviteBonusAmount",
+        "milestoneBonusAmount",
+        "telegramChannelUrl",
+        "telegramHelpUrl",
+        "announcementText",
+        "apkDownloadUrl",
+        "latestVersionLabel",
+        "updatedAt"
+      ]
+    },
+    "ReceivingBank": {
+      "title": "Receiving Bank Account",
+      "description": "Live bank account used for Buy order UPI/Bank payments, editable anytime by admin.",
+      "type": "object",
+      "properties": {
+        "accountHolderName": { "type": "string" },
+        "bankName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["accountHolderName", "bankName", "accountNumber", "ifscCode", "enabled", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AgentProfile" },
+      "description": "Per-agent profile containing PII; readable/writable only by owner or verified admin."
+    },
+    "/invite_codes/{inviteCode}": {
+      "schema": { "$ref": "#/entities/InviteCodeMapping" },
+      "description": "Direct-get only lookup table for resolving an inviter code during registration."
+    },
+    "/referrals/{referralId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Referral link record keyed by invitedUid so each invited user links once."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/CloudOrder" },
+      "description": "Buy and 12h Auto-Sell order audit log."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Publicly readable (signed-in) live app configuration managed by admin."
+    },
+    "/receiving_banks/{bankId}": {
+      "schema": { "$ref": "#/entities/ReceivingBank" },
+      "description": "Receiving bank accounts for Buy orders managed live by admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role documents."
+    }
+  }
+}
