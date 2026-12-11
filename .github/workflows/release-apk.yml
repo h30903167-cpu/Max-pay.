@@ -27,12 +27,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: : Accept Android SDK Licenses
-        run: |SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)
+      
+      - name: Accept Android SDK Licenses
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)
           yes | "$SDKMANAGER" --licenses
-         SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)
-          yes | "$SDKMANAGER" --licenses 
-        
+          
         
          
 
