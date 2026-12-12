@@ -1,8 +1,11 @@
 package com.example.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,6 +72,9 @@ import com.example.ui.theme.MaxTextMuted
 import com.example.ui.theme.MaxTextPrimary
 import com.example.ui.theme.MaxTextSecondary
 import java.util.Locale
+
+private const val APP_INVITE_URL =
+    "https://github.com/h30903167-cpu/Max-pay./releases/download/v1.0-build.6/MaxPay-v1.0-build6.apk"
 
 @Composable
 fun TeamScreen(
@@ -302,6 +308,18 @@ fun TeamScreen(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         )
+                        TextButton(
+                            onClick = {
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APP_INVITE_URL)))
+                                } catch (_: ActivityNotFoundException) {
+                                    onShowMessage("Unable to open app invite link.")
+                                }
+                            },
+                            modifier = Modifier.testTag("app_invite_link_button")
+                        ) {
+                            Text("Invite Link 🔗", color = MaxBluePrimary)
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(18.dp))

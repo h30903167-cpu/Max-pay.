@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -56,7 +57,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -554,21 +554,28 @@ fun CustomerServiceScreen(
 ) {
     var activeChannel by remember { mutableStateOf<SupportChannel?>(null) }
     val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
     val channels = MaxPayRepository.supportChannels
 
     val openChannel: (SupportChannel) -> Unit = { channel ->
         val tgUrl = channel.telegramUrl
         if (!tgUrl.isNullOrBlank()) {
-            try {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(tgUrl)).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val webUri = Uri.parse(tgUrl)
+            val username = webUri.lastPathSegment
+            val telegramUri = username
+                ?.takeIf { it.isNotBlank() }
+                ?.let {
+                    Uri.Builder()
+                        .scheme("tg")
+                        .authority("resolve")
+                        .appendQueryParameter("domain", it)
+                        .build()
                 }
-                context.startActivity(intent)
-            } catch (_: Exception) {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, telegramUri ?: webUri))
+            } catch (_: ActivityNotFoundException) {
                 try {
-                    uriHandler.openUri(tgUrl)
-                } catch (_: Exception) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, webUri))
+                } catch (_: ActivityNotFoundException) {
                     Toast.makeText(context, "Unable to open Telegram link: $tgUrl", Toast.LENGTH_SHORT).show()
                 }
             }
